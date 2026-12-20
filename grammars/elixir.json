@@ -14,7 +14,7 @@
     // line before trusting it — `gh api repos/OWNER/REPO/compare/<ref>...HEAD`
     // reporting `diverged` or a nonzero `behind` means it is not.
     "parserSource": "github:elixir-lang/tree-sitter-elixir#549a016863d32733e3ec0e6d47a05d8f8076d2d6",
-    "wasmBuildTool": "tree-sitter-cli#v0.27.2",
+    "wasmBuildTool": "tree-sitter-cli#v0.27.3",
     "grammar": "elixir.wasm",
     "highlightsQuery": "elixir-highlights.scm",
     "injectionsQuery": "elixir-injections.scm",
