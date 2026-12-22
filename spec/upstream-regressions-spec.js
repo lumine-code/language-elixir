@@ -10,6 +10,52 @@ describe("Elixir upstream grammar and injection regressions", () => {
 
   afterEach(() => editor?.destroy());
 
+  async function parse(text) {
+    editor.setText(text);
+    expect(await editor.whenGrammarSettled()).toBe(true);
+    const root = editor.getSyntaxNodeAtBufferPosition([0, 0], (node) => !node.parent);
+    expect(root.hasError).toBe(false);
+    return root;
+  }
+
+  it("distinguishes bracket access after whitespace from calls with list arguments", async () => {
+    const root = await parse(
+      ["x[a: 1, b: 2]", "[1] [2,]", "foo [1]", "Mod.fun [1]", "Mod.fun[1]"].join("\n"),
+    );
+    const nodes = root.namedChildren;
+    expect(nodes.map((node) => node.type)).toEqual([
+      "access_call",
+      "access_call",
+      "call",
+      "call",
+      "access_call",
+    ]);
+    expect(nodes[0].childForFieldName("key").type).toBe("keywords");
+    expect(nodes[1].childForFieldName("key").text).toBe("2");
+  });
+
+  it("recognizes CJK and Hangul identifiers and a raw newline character", async () => {
+    const root = await parse("\u4e2d\n\ud55c\n\u{2070e}\n\u4e2d!\n?\n");
+    expect(root.namedChildren.map((node) => [node.type, node.text])).toEqual([
+      ["identifier", "\u4e2d"],
+      ["identifier", "\ud55c"],
+      ["identifier", "\u{2070e}"],
+      ["identifier", "\u4e2d!"],
+      ["char", "?\n"],
+    ]);
+  });
+
+  it("parses a keyword guard and a final semicolon in anonymous function clauses", async () => {
+    const root = await parse("fn (x) when a: b, c: d -> 2;\n  y -> y;\nend");
+    const [fn] = root.namedChildren;
+    expect(fn.type).toBe("anonymous_function");
+    const clauses = fn.descendantsOfType("stab_clause");
+    expect(clauses.length).toBe(2);
+    const guard = clauses[0].childForFieldName("left");
+    expect(guard.childForFieldName("right").type).toBe("keywords");
+    expect(guard.childForFieldName("right").text).toBe("a: b, c: d");
+  });
+
   it("injects Bash into the BASH sigil", async () => {
     editor.setText('command = ~BASH"echo $HOME"\n');
     expect(await editor.whenGrammarSettled()).toBe(true);
