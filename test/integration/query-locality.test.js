@@ -1,4 +1,4 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
@@ -7,13 +7,9 @@ const { Point } = require("lumine");
 describe("Elixir highlight query locality", () => {
   let editor;
 
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-elixir");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.elixir"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-elixir", "source.elixir");
   });
-
-  afterEach(() => editor?.destroy());
 
   function reportSettlementFailure(languageMode) {
     try {

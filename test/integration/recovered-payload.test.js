@@ -1,15 +1,12 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 describe("language-elixir recovered multiline payload", () => {
   let editor;
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-elixir");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.elixir"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-elixir", "source.elixir");
     editor.update({ tabLength: 4, softTabs: true });
     await editor.whenGrammarSettled();
   });
-  afterEach(() => editor?.destroy());
 
   for (const { opener, punctuation, control } of [
     { opener: 'if ready do\n  value = ~S"""', punctuation: "{", control: "values = [~S(raw)," },
