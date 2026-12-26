@@ -1,7 +1,8 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("language-elixir editing defaults", () => {
   let editor;
   beforeEach(async () => {
-    jasmine.useRealClock();
     await lumine.packages.activatePackage("language-source");
     await lumine.packages.activatePackage("language-elixir");
 
@@ -16,7 +17,7 @@ describe("language-elixir editing defaults", () => {
     const index = editor.getText().indexOf("empty?");
     editor.setCursorBufferPosition(editor.getBuffer().positionForCharacterIndex(index + 2));
     editor.selectWordsContainingCursors();
-    expect(editor.getSelectedText()).toBe("empty?");
+    assert.equal(editor.getSelectedText(), "empty?");
   });
   it("keeps explicit user word-boundary overrides", () => {
     const options = { scopeSelector: ".source.elixir" };
@@ -25,7 +26,7 @@ describe("language-elixir editing defaults", () => {
       const index = editor.getText().indexOf("empty?");
       editor.setCursorBufferPosition(editor.getBuffer().positionForCharacterIndex(index + 2));
       editor.selectWordsContainingCursors();
-      expect(editor.getSelectedText()).not.toBe("empty?");
+      assert.notEqual(editor.getSelectedText(), "empty?");
     } finally {
       lumine.config.unset("editor.nonWordCharacters", options);
     }
@@ -42,7 +43,7 @@ describe("language-elixir editing defaults", () => {
       "#!/usr/bin/env elixir\n",
       "#!/usr/bin/env -S elixir --version\n",
     ]) {
-      expect(lumine.grammars.selectGrammar("executable", text).scopeName).toBe("source.elixir");
+      assert.equal(lumine.grammars.selectGrammar("executable", text).scopeName, "source.elixir");
     }
     for (const text of [
       "#!/usr/bin/not-elixir",
@@ -52,7 +53,7 @@ describe("language-elixir editing defaults", () => {
       "#!/usr/bin/env elixir.exe-wrapper",
       "some elixir prose",
     ]) {
-      expect(lumine.grammars.selectGrammar("executable", text).scopeName).not.toBe("source.elixir");
+      assert.notEqual(lumine.grammars.selectGrammar("executable", text).scopeName, "source.elixir");
     }
   });
 });

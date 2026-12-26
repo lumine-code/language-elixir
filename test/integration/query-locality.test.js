@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
@@ -74,7 +76,7 @@ describe("Elixir highlight query locality", () => {
     }
     const settled = await editor.whenGrammarSettled();
     if (!settled) reportSettlementFailure(languageMode);
-    expect(settled).toBe(true);
+    assert.equal(settled, true);
   }
 
   function rootNode() {
@@ -94,58 +96,70 @@ describe("Elixir highlight query locality", () => {
 
   it("keeps definition classification local inside a 6000-row call", async () => {
     const query = fs.readFileSync(
-      path.join(__dirname, "..", "grammars", "elixir-highlights.scm"),
+      path.join(__dirname, "../..", "grammars", "elixir-highlights.scm"),
       "utf8",
     );
-    expect(query).not.toContain(
-      "(call\n  target: (identifier) @keyword.control.elixir\n  (arguments",
+    assert.ok(
+      !query.includes("(call\n  target: (identifier) @keyword.control.elixir\n  (arguments"),
     );
 
     await setUp("def greet, do: :ok");
-    expect(editor.scopeDescriptorForBufferPosition([0, 4]).getScopesArray()).toContain(
-      "entity.name.function.elixir",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 4])
+        .getScopesArray()
+        .includes("entity.name.function.elixir"),
     );
 
     const lines = ["def benchmark do"];
     for (let i = 0; i < 6000; i++) lines.push(`  value_${i}`);
     lines.push("end");
     await setUp(lines.join("\r\n"));
-    expect(rootNode().hasError).toBe(false);
-    expect((await capturesForRows(2998, 3004)).length).toBeLessThanOrEqual(96);
+    assert.equal(rootNode().hasError, false);
+    assert.ok((await capturesForRows(2998, 3004)).length <= 96);
   });
 
   it("keeps sigil scopes local inside a 6000-row sigil", async () => {
     const query = fs.readFileSync(
-      path.join(__dirname, "..", "grammars", "elixir-highlights.scm"),
+      path.join(__dirname, "../..", "grammars", "elixir-highlights.scm"),
       "utf8",
     );
-    expect(query).not.toMatch(/\(sigil\s+\(sigil_name\)/);
-    expect(query).not.toContain("quoted_start: _ @");
-    expect(query).not.toContain("quoted_end: _ @");
+    assert.doesNotMatch(query, /\(sigil\s+\(sigil_name\)/);
+    assert.ok(!query.includes("quoted_start: _ @"));
+    assert.ok(!query.includes("quoted_end: _ @"));
 
     await setUp("value = ~s(content)\nregex = ~r/pattern/");
-    expect(editor.scopeDescriptorForBufferPosition([0, 11]).getScopesArray()).toContain(
-      "string.quoted.double.elixir",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 11])
+        .getScopesArray()
+        .includes("string.quoted.double.elixir"),
     );
-    expect(editor.scopeDescriptorForBufferPosition([0, 18]).getScopesArray()).toContain(
-      "string.quoted.double.elixir",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([0, 18])
+        .getScopesArray()
+        .includes("string.quoted.double.elixir"),
     );
-    expect(editor.scopeDescriptorForBufferPosition([1, 11]).getScopesArray()).toContain(
-      "string.quoted.double.regex.elixir",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([1, 11])
+        .getScopesArray()
+        .includes("string.quoted.double.regex.elixir"),
     );
 
     const lines = ['value = ~s"""'];
     for (let i = 0; i < 6000; i++) lines.push(`line #{value_${i}}`);
     lines.push('"""');
     await setUp(lines.join("\r\n"));
-    expect(rootNode().hasError).toBe(false);
-    expect((await capturesForRows(2998, 3004)).length).toBeLessThanOrEqual(64);
+    assert.equal(rootNode().hasError, false);
+    assert.ok((await capturesForRows(2998, 3004)).length <= 64);
 
     const docLines = ['@doc ~s"""'];
     for (let i = 0; i < 6000; i++) docLines.push(`line #{value_${i}}`);
     docLines.push('"""', "def value, do: :ok");
     await setUp(docLines.join("\r\n"));
-    expect(rootNode().hasError).toBe(false);
-    expect((await capturesForRows(2998, 3004)).length).toBeLessThanOrEqual(80);
+    assert.equal(rootNode().hasError, false);
+    assert.ok((await capturesForRows(2998, 3004)).length <= 80);
   });
 });
